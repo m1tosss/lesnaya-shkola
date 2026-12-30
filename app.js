@@ -334,8 +334,9 @@ modal.addEventListener('input',e=>{
  put('mix',JSON.stringify(sound));bootAudio()
 });
 function closePanel(){
- let was=modal.classList.contains('settings');dismiss();
- if(!was){levels();return}
+ const resume=modal.classList.contains('settings')||modal.classList.contains('gate');
+ dismiss();modal.replaceChildren();
+ if(!resume){levels();return}
  stopVoice();levels();
  if(screen==='game'){
   if(current.tasks[turn].done)nextTimer=setTimeout(advance,420);
@@ -804,7 +805,8 @@ function installation(){
  <div class="appCard"><img alt="" width="62" height="62" src="./app-192.png"><div><strong>Лесная школа</strong><div class="small offlineState" role="status"></div></div></div>
  <button class="solid wide" data-act="nativeInstall" hidden>${icon('save')}Установить</button>
  ${installed()?'<p>Игра открыта как приложение.</p>':'<p><b>Android и компьютер</b><br>Откройте ссылку в Chrome или Edge. В меню браузера выберите «Установить приложение» или «Добавить на главный экран».</p><p><b>iPhone и iPad</b><br>Откройте ссылку в Safari. Нажмите «Поделиться», затем «На экран Домой».</p>'}
- <p class="small">После установки запустите игру с интернетом и дождитесь сообщения о готовности. Данные разных браузеров и устройств могут отличаться.</p>
+ <p class="small">После установки запустите игру с интернетом и дождитесь сообщения о готовности.</p>
+ <p class="small">По ссылке откроется сама игра. Ваши задания, PIN и результаты останутся в этом браузере. Чтобы передать результаты педагогу, скачайте отчёт CSV в кабинете.</p>
  <button class="light wide" data-act="share">${icon('arrow')}Поделиться игрой</button><span id="shareStatus" role="status" class="small"></span>`,'installDialog');
  syncInstall()
 }
@@ -859,10 +861,10 @@ function releaseCover(){
  covered=false;app.classList.remove('covered');app.inert=false
 }
 function exitGate(){
+ if(covered&&dirty&&!confirm('Выйти и потерять несохранённый черновик?'))return;
  pinOperation++;
  if(covered){
-  if(dirty&&!confirm('Выйти и потерять несохранённый черновик?'))return;
-  dirty=false;draft=null;dismiss();releaseCover();home()
+  dirty=false;draft=null;dismiss();modal.replaceChildren();releaseCover();home()
  }else closePanel()
 }
 function enterDesk(){
@@ -883,8 +885,9 @@ function askPin(mode='enter'){
  const message=form.querySelector('#pinMessage');
  const focus=()=>form.querySelector('input').focus({preventScroll:true});focus();
  form.addEventListener('submit',async e=>{
-  e.preventDefault();const step=++pinOperation,button=form.querySelector('[type=submit]');
+  e.preventDefault();const button=form.querySelector('[type=submit]');
   if(button.disabled)return;
+  const step=++pinOperation;
   message.textContent='';button.disabled=true;
   const mustWait=()=>Math.ceil((Number(read('waitUntil',0))-Date.now())/1000);
   try{
